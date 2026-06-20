@@ -7,21 +7,27 @@ import imageio.v2 as imageio
 import numpy as np
 import torch
 from PIL import Image
-from pycolmap import SceneManager
 from tqdm import tqdm
 from typing_extensions import assert_never
 
-import sys
-sys.path.append("/cpfs01/user/jianglihan/projects/gsplat/examples/datasets")
-sys.path.append("/cpfs01/user/jianglihan/projects/gsplat/examples")
-sys.path.append("/cpfs01/user/jianglihan/projects/gsplat")
+# pycolmap + normalize are only needed by the COLMAP `Parser` class. The simple
+# `Dataset` class (used by scenenn_trainer.py) does not need them, so keep these
+# imports optional to avoid a hard dependency / broken hardcoded paths.
+try:
+    from pycolmap import SceneManager
+except ImportError:
+    SceneManager = None
 
-from normalize import (
-    align_principal_axes,
-    similarity_from_cameras,
-    transform_cameras,
-    transform_points,
-)
+try:
+    from normalize import (
+        align_principal_axes,
+        similarity_from_cameras,
+        transform_cameras,
+        transform_points,
+    )
+except ImportError:
+    align_principal_axes = similarity_from_cameras = None
+    transform_cameras = transform_points = None
 
 
 def _get_rel_paths(path_dir: str) -> List[str]:
