@@ -141,6 +141,13 @@ def main():
         export_ply(means, scales, rotations, harmonics, torch.log(op / (1 - op)),
                    out / "gaussians.ply", save_sh_dc_only=True)
         print(f"  Saved gaussians.ply (DC-only, {means.shape[0]:,} gaussians) -> {out}")
+        # Dump the context poses (same frame as these Gaussians) + their frame ids so
+        # register_to_gt.py can Sim3-align this batch to the GT world frame.
+        np.save(out / "pred_extrinsics.npy",
+                pred_context_pose["extrinsic"][0].detach().cpu().numpy())  # (num_ctx,4,4)
+        with open(out / "context_frame_ids.json", "w") as f:
+            json.dump([int(x) for x in ctx_fids], f)
+        print(f"  Saved pred_extrinsics.npy + context_frame_ids.json ({len(ctx_fids)} ctx frames)")
 
     # joint pass: context+target -> all poses in the same frame
     vggt_in = torch.cat((ctx_images, tgt_images), dim=1).to(torch.bfloat16)
